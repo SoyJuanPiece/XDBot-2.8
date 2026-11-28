@@ -105,26 +105,33 @@ jobs:
               esac
               cmake -B build -DCMAKE_BUILD_TYPE="${{ matrix.job.build_type }}" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DGEODE_CODEGEN_CMAKE_ARGS="-DCMAKE_C_COMPILER=clang;-DCMAKE_CXX_COMPILER=clang++;-G Ninja" -G Ninja $EXTRA -DGEODE_DONT_INSTALL_MODS=ON -DGEODE_TARGET_PLATFORM="${{ matrix.job.target }}" 2>&1 || true
             fi
-          } > /tmp/diag.log
-          tail -n 140 /tmp/diag.log > /tmp/diag_tail.log
-          PY_BIN=""
-          if python3 -c "import sys" >/dev/null 2>&1; then
-            PY_BIN=python3
-          elif python -c "import sys" >/dev/null 2>&1; then
-            PY_BIN=python
-          fi
-          if [ -n "$PY_BIN" ]; then
-            "$PY_BIN" - << 'PY'
-          import pathlib
-          txt = pathlib.Path("/tmp/diag_tail.log").read_text(errors="replace")
-          chunk = 3000
-          for idx, i in enumerate(range(0, len(txt), chunk)):
-              part = txt[i:i+chunk].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-              print(f"::error title=Diagnose ({idx+1})::{part}")
-          PY
-          else
-            cat /tmp/diag_tail.log
-          fi
+          } > diag.log
+          {
+            echo "=== ERRORS ==="
+            grep -B 1 -A 5 -E "(: error:|fatal error:|lld-link: error|LINK : fatal error|FAILED:)" diag.log | head -n 100 || true
+            echo "=== TAIL ==="
+            tail -n 60 diag.log || true
+          } > diag_tail.log
+          awk '
+          {
+            gsub(/\r/, "")
+            gsub(/%/, "%25")
+            buf = (buf == "" ? $0 : buf "%0A" $0)
+            count++
+            if (count >= 25 || length(buf) >= 2500) {
+              chunk++
+              if (chunk <= 9) printf "::error title=Diagnose (%d)::%s\n", chunk, buf
+              buf = ""
+              count = 0
+            }
+          }
+          END {
+            if (buf != "" && chunk < 9) {
+              chunk++
+              printf "::error title=Diagnose (%d)::%s\n", chunk, buf
+            }
+          }' diag_tail.log || true
+          rm -f diag.log diag_tail.log
 
       - name: Upload platform build artifact
         uses: actions/upload-artifact@v4
