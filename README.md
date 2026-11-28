@@ -1,4 +1,4 @@
-# xdBot (closed)
+# xdBot (v2.8.0)
 
 ![xdBot logo](logo.png)
 
@@ -7,9 +7,9 @@ designed to be easy to use for showcases, macro playback, recording, practice
 tools, trajectory helpers, and high-quality rendering where the platform
 supports it.
 
-Current target: Geometry Dash 2.2091 & 2.2081
+Current target: Geometry Dash 2.2091
 
-Current Geode SDK: 5.11.2
+Current Geode SDK: 6.0.0
 
 
 ## Socials
@@ -37,38 +37,31 @@ Current Geode SDK: 5.11.2
 - Show Trajectory with portal, orb, pad, and frame-perfect support.
 - Autoclicker, Clickbot, Ghost Playback, Path Finder, Layout Mode, and other
   utility features.
-- Import support for multiple macro formats, including `.gdr`, `.gdr2`, `.cml`,
-  tcBot, and Silicate.
+- Import support for classic & modern macro formats: `.gdr`, `.gdr2`, `.gdr.json`, `.tcm` (TCBot v1/v2), `.slc`/`.slc2`/`.slc3` (Silicate 1/2/3), `.ybot`/`.ybf`, `.re`/`.re2`/`.re21`/`.re3` (ReplayEngine), `.mhr`/`.mhr.json` (MegaHack), `.zbf`, `.echo`/`.echo.json`, `.zr` (Zephyrus), `.ddhor`, `.xbot`, `.rbot`, `.kd`, `.replaybot`, `.rsh`, `.uv` (uvBot), `.thyst` (Amethyst), `.macro` (GDMO), `.txt`, `.json` (TASBot/MegaHack), `.xd`, and compatible `.cml`.
+- Native saving/exporting in `.gdr`, `.gdr.json`, and `.gdr2`.
 - Auto Safe Mode to reduce accidental unsafe playback situations.
-- Built-in update channel support for Main and Dev-beta builds.
 
 ## Rendering
 
 xdBot includes a rendering system for creating showcase videos.
 
 - Windows: rendering is available with `ffmpeg.exe` configured in the mod
-  settings, or with a compatible FFmpeg API setup.
-- Android: rendering uses `eclipse.ffmpeg-api`.
-- iOS: platform support is restored, but rendering is intentionally disabled.
-  The renderer is stubbed and will show `Rendering is not available on iOS`.
-
-Recent builds also include faster PC rendering and preview tools for video
-filters and custom FFmpeg arguments.
+  settings, or with `eclipse.ffmpeg-api` (`>=v2.0.0`).
+- Android: rendering uses `eclipse.ffmpeg-api` (`>=v2.0.0`).
 
 ## Platforms
 
 | Platform | Status | Notes |
 | --- | --- | --- |
-| Windows | Supported | Full feature set, including rendering |
-| Android | Supported | Requires `eclipse.ffmpeg-api` for rendering |
-| iOS | Supported | Rendering is not available |
+| Windows (x64) | Supported | Full feature set, including rendering (`ffmpeg.exe` or `eclipse.ffmpeg-api`) |
+| Android (32/64-bit) | Supported | Full feature set; rendering requires `eclipse.ffmpeg-api` |
 
-## Installation
+## Building & Installation
 
-1. Install Geode for your Geometry Dash platform.
-2. Download the latest `zilko.xdbot.geode` release.
-3. Put the `.geode` file into your Geode `mods` folder.
-4. Launch Geometry Dash and open the xdBot menu in-game.
+1. Multi-platform `.geode` packages (Windows, Android32, Android64) are built via
+   GitHub Actions (`.github/workflows/multi-platform.yml`) using Geode SDK `v6.0.0`.
+2. Or install the combined `.geode` release into your Geode `mods` folder and
+   launch Geometry Dash 2.2091.
 
 ## Notes
 
