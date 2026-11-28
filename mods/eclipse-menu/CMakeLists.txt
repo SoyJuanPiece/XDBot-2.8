@@ -91,7 +91,7 @@ add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
 # Libraries
 if (NOT MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-  add_compile_options(-include type_traits)
+  string(APPEND CMAKE_CXX_FLAGS " -include type_traits")
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/IncludeLibs.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Translations.cmake)
