@@ -11,7 +11,7 @@ Multi-mod repository for porting and building Geometry Dash **2.2091** mods targ
 | **HappyTextures** | [`mods/happy-textures`](mods/happy-textures) | `uproxide.happy_textures` | `v2.1.15` | Windows, Android32, Android64 | [README](mods/happy-textures/README.md) · [Changelog](mods/happy-textures/changelog.md) |
 | **Texture Workshop** | [`mods/texture-workshop`](mods/texture-workshop) | `uproxide.textures` | `v2.1.5` | Windows, Android32, Android64 | [README](mods/texture-workshop/README.md) · [Changelog](mods/texture-workshop/changelog.md) |
 
-Pre-built multi-platform `.geode` packages are published in [**GitHub Releases**](https://github.com/SoyJuanPiece/XDBot-2.8/releases).
+Pre-built multi-platform `.geode` packages (and an all-in-one [`all-mods-gd2.2091-geode-v6.zip`](https://github.com/SoyJuanPiece/XDBot-2.8/releases/download/all-mods-bundle/all-mods-gd2.2091-geode-v6.zip) bundle) are published in [**GitHub Releases**](https://github.com/SoyJuanPiece/XDBot-2.8/releases).
 
 ## Official Upstream 2.2091 Releases (Not Rebuilt Here)
 
