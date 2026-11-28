@@ -1,72 +1,59 @@
-# xdBot (v2.8.0)
+# GD 2.2091 / Geode v6.0.0 Mod Ports
 
-![xdBot logo](logo.png)
+Multi-mod repository for porting and building Geometry Dash **2.2091** mods targeting **Geode SDK v6.0.0** across **Windows (`Win64`)**, **Android (`Android32` & `Android64`)**, with automated `.geode` multi-platform packaging and **GitHub Releases**.
 
-xdBot is a Geometry Dash botting and macro utility built as a Geode mod. It is
-designed to be easy to use for showcases, macro playback, recording, practice
-tools, trajectory helpers, and high-quality rendering where the platform
-supports it.
+## Mods
 
-Current target: Geometry Dash 2.2091
+| Mod | Folder | ID | Version | Platforms | Docs |
+| --- | --- | --- | --- | --- | --- |
+| **xdBot** | [`mods/xdbot`](mods/xdbot) | `zilko.xdbot` | `v2.8.0` | Windows, Android32, Android64 | [README](mods/xdbot/README.md) · [Changelog](mods/xdbot/changelog.md) |
 
-Current Geode SDK: 6.0.0
+Pre-built multi-platform `.geode` packages are published in [**GitHub Releases**](https://github.com/SoyJuanPiece/XDBot-2.8/releases).
 
+## Repository Layout
 
-## Socials
+```text
+.
+├── .github/workflows/
+│   └── multi-platform.yml   # Auto-discovers changed mods, builds Win64/Android32/Android64, merges .geode & publishes Releases
+├── mods/
+│   └── xdbot/               # Each mod lives in its own self-contained folder under mods/<slug>/
+│       ├── CMakeLists.txt
+│       ├── mod.json
+│       ├── changelog.md
+│       ├── resources/
+│       └── src/
+└── tools/
+    ├── audit_mod.py         # Pre-CI validation (mod.json, resources, CMakeLists, Geode v6 / Android checks)
+    ├── discover_mods.py     # Discovers mods/<slug>/ & filters changed mods for CI
+    └── inspect_geode.py     # Unpacks & inspects .geode / .dll / .so binaries (hooks, symbols, bindings check)
+```
 
-<p>
-  <img src="telegram.png" width="24" align="left" style="margin-right: 8px;">
-  <b>GDMacros:</b> https://t.me/gdmacros
-</p>
+## Adding a New Mod
 
-<p>
-  <img src="bwacord.png" width="24" align="left" style="margin-right: 8px;">
-  <b>Discord:</b> https://discord.gg/GsvGnqYvaz
-</p>
+1. Create a folder `mods/<slug>/` containing at minimum:
+   - `CMakeLists.txt` (calling `setup_geode_mod(${PROJECT_NAME})`)
+   - `mod.json` (with `"geode": "6.0.0"`, `"gd": { "win": "2.2091", "android": "2.2091" }`, and valid `resources`)
+   - `src/` and any `resources/`
+   - Optional `changelog.md` (`# <version>` headings are extracted automatically for Release notes)
+2. Validate locally before pushing:
+   ```bash
+   python3 tools/audit_mod.py <slug> --strict
+   ```
+3. Push / merge into `main`. GitHub Actions will automatically:
+   - Detect which `mods/<slug>/` directories changed (or run all/selected via **Actions → Build Geode Mods → Run workflow**).
+   - Compile only the modified mod(s) for the platforms declared in `mod.json`'s `gd` map (`Win64`, `Android32`, `Android64`).
+   - Combine them via `geode package merge --zstd --optimize-pngs` into `<id>.geode`.
+   - Upload the build artifact and publish/update a GitHub Release tagged `<slug>-<version>` (for example `xdbot-v2.8.0`).
 
-<p>
-  <img src="gdmodding.png" width="24" align="left" style="margin-right: 8px;">
-  <b>GDModding:</b> https://t.me/gdm_modding
-</p>
+## Inspecting Unupdated `.geode` / `.dll` / `.so` Mods
 
-## Features
+For mods that have not yet been updated to Geometry Dash `2.2091` / Geode `v6.0.0`:
 
-- Record and play back macros with xdBot's macro system.
-- Continue botting from practice checkpoints.
-- TPS Bypass, SpeedHack, Speed Audio Sync, and Frame Stepper tools.
-- Show Trajectory with portal, orb, pad, and frame-perfect support.
-- Autoclicker, Clickbot, Ghost Playback, Path Finder, Layout Mode, and other
-  utility features.
-- Import support for classic & modern macro formats: `.gdr`, `.gdr2`, `.gdr.json`, `.tcm` (TCBot v1/v2), `.slc`/`.slc2`/`.slc3` (Silicate 1/2/3), `.ybot`/`.ybf`, `.re`/`.re2`/`.re21`/`.re3` (ReplayEngine), `.mhr`/`.mhr.json` (MegaHack), `.zbf`, `.echo`/`.echo.json`, `.zr` (Zephyrus), `.ddhor`, `.xbot`, `.rbot`, `.kd`, `.replaybot`, `.rsh`, `.uv` (uvBot), `.thyst` (Amethyst), `.macro` (GDMO), `.txt`, `.json` (TASBot/MegaHack), `.xd`, and compatible `.cml`.
-- Native saving/exporting in `.gdr`, `.gdr.json`, and `.gdr2`.
-- Auto Safe Mode to reduce accidental unsafe playback situations.
+```bash
+python3 tools/inspect_geode.py path/to/mod.geode --bindings-dir /path/to/bindings/2.2091 --report analysis.md
+```
 
-## Rendering
+`inspect_geode.py` extracts `mod.json`, lists resources/dependencies/settings, inspects embedded `.dll` / `.so` binaries (`readelf`, `nm`, `objdump`, `c++filt`, `strings`), identifies `$modify` hooks and Geometry Dash / Cocos2d classes referenced, and flags methods that may have changed in `2.2091`.
 
-xdBot includes a rendering system for creating showcase videos.
-
-- Windows: rendering is available with `ffmpeg.exe` configured in the mod
-  settings, or with `eclipse.ffmpeg-api` (`>=v2.0.0`).
-- Android: rendering uses `eclipse.ffmpeg-api` (`>=v2.0.0`).
-
-## Platforms
-
-| Platform | Status | Notes |
-| --- | --- | --- |
-| Windows (x64) | Supported | Full feature set, including rendering (`ffmpeg.exe` or `eclipse.ffmpeg-api`) |
-| Android (32/64-bit) | Supported | Full feature set; rendering requires `eclipse.ffmpeg-api` |
-
-## Building & Installation
-
-1. Multi-platform `.geode` packages (Windows, Android32, Android64) are built via
-   GitHub Actions (`.github/workflows/multi-platform.yml`) using Geode SDK `v6.0.0`.
-2. Or install the combined `.geode` release into your Geode `mods` folder and
-   launch Geometry Dash 2.2091.
-
-## Notes
-
-xdBot is intended for showcases, testing, and macro workflows. Use it
-responsibly and follow the rules of the communities where you share your
-content.
-
-This project is not affiliated with RobTop Games or the official Geode team.
+> **Note:** Open-source mods should be ported directly from their upstream source repository (honoring their license). Compiled C++ `.dll`/`.so` binaries do not automatically decompile into clean, drop-in C++ source code, so closed-source binaries require symbol/disassembly analysis or clean-room reimplementation where permitted.
