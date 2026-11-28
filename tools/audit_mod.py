@@ -127,6 +127,10 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
                 warnings.append(f"{rel}: includes old custom-keybinds headers")
             if re.search(r"\bEventListener\s*<", text):
                 warnings.append(f"{rel}: uses legacy EventListener<> (check Geode v6 Event::listen)")
+            if "getInputNode(" in text or "->defocus(" in text or (
+                re.search(r"\bTextInputDelegate\b", text) and "TextInput::create" in text
+            ):
+                errors.append(f"{rel}: uses removed Geode v5 TextInput API (getInputNode/TextInputDelegate/defocus)")
             if re.search(r"\b(?:std::)?(?:stoi|stol|stoll|stof|stod)\s*\(", text):
                 warnings.append(f"{rel}: uses std::stoi/stof/stod (prefer geode::utils::numFromString for Android -fno-exceptions safety)")
 

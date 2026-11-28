@@ -1,5 +1,7 @@
 #pragma once
 
+#include <type_traits>
+
 namespace eclipse::utils {
     template <typename T>
     using base_type = std::remove_pointer_t<std::remove_cv_t<T>>;

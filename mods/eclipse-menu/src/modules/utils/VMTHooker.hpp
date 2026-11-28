@@ -1,5 +1,7 @@
 #pragma once
 
+#include <type_traits>
+
 #ifdef GEODE_IS_ANDROID
 #include <sys/mman.h>
 #include <unistd.h>

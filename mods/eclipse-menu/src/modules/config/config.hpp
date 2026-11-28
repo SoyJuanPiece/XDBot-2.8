@@ -2,6 +2,7 @@
 
 #include <functional.hpp>
 #include <string>
+#include <type_traits>
 #include <vector>
 #include <matjson.hpp>
 

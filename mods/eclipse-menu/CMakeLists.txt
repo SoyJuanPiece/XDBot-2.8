@@ -90,9 +90,12 @@ endif()
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
 # Libraries
+if (NOT MSVC AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+  add_compile_options(-include type_traits)
+endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/IncludeLibs.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Translations.cmake)
 target_link_libraries(${PROJECT_NAME} third_party)
 
 # Setup Geode
-setup_geode_mod(${PROJECT_NAME} EXTERNALS eclipse.ffmpeg-api:1.2.0)
+setup_geode_mod(${PROJECT_NAME} EXTERNALS eclipse.ffmpeg-api:1.2.0 dankmeme.globed2:2.1.4)

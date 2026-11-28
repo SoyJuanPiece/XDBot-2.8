@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 #include <utility>
 
 /// @brief A fixed-size circular buffer that overwrites old elements when full.
