@@ -141,6 +141,8 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
                 errors.append(f"{rel}: includes platform/win32/ header without GEODE_IS_WINDOWS guard")
             if "m_closeBtn->m_bSelected" in text:
                 errors.append(f"{rel}: accesses m_closeBtn->m_bSelected (use m_closeBtn->isSelected() in Geode v6)")
+            if re.search(r"\.value_or\s*\(\s*\{\s*\}\s*\)", text):
+                errors.append(f"{rel}: uses .value_or({{}}) (specify explicit default type for C++23 std::optional)")
 
             for idx, line in enumerate(lines, 1):
                 if "Task<" in line and "//" not in line.split("Task<", 1)[0]:

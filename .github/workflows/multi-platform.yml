@@ -94,7 +94,7 @@ jobs:
             ls -la build 2>&1 || true
             if [ -f build/build.ninja ]; then
               echo "=== cmake --build output ==="
-              cmake --build build --config "${{ matrix.job.build_type }}" --parallel 2>&1 || true
+              cmake --build build --config "${{ matrix.job.build_type }}" --parallel -- -k 0 2>&1 || true
             else
               echo "=== cmake configure failed; re-running configure ==="
               NDK_PATH="/usr/local/lib/android/sdk/ndk/29.0.14206865"
@@ -106,8 +106,15 @@ jobs:
               cmake -B build -DCMAKE_BUILD_TYPE="${{ matrix.job.build_type }}" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DGEODE_CODEGEN_CMAKE_ARGS="-DCMAKE_C_COMPILER=clang;-DCMAKE_CXX_COMPILER=clang++;-G Ninja" -G Ninja $EXTRA -DGEODE_DONT_INSTALL_MODS=ON -DGEODE_TARGET_PLATFORM="${{ matrix.job.target }}" 2>&1 || true
             fi
           } > /tmp/diag.log
-          tail -n 120 /tmp/diag.log > /tmp/diag_tail.log
-          python3 - << 'PY'
+          tail -n 140 /tmp/diag.log > /tmp/diag_tail.log
+          PY_BIN=""
+          if python3 -c "import sys" >/dev/null 2>&1; then
+            PY_BIN=python3
+          elif python -c "import sys" >/dev/null 2>&1; then
+            PY_BIN=python
+          fi
+          if [ -n "$PY_BIN" ]; then
+            "$PY_BIN" - << 'PY'
           import pathlib
           txt = pathlib.Path("/tmp/diag_tail.log").read_text(errors="replace")
           chunk = 3000
@@ -115,6 +122,9 @@ jobs:
               part = txt[i:i+chunk].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
               print(f"::error title=Diagnose ({idx+1})::{part}")
           PY
+          else
+            cat /tmp/diag_tail.log
+          fi
 
       - name: Upload platform build artifact
         uses: actions/upload-artifact@v4
