@@ -1,0 +1,76 @@
+{
+    "geode": "6.0.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091"
+    },
+    "version": "v2.1.15",
+    "id": "uproxide.happy_textures",
+    "name": "Happy Textures x3c",
+    "developer": "Uproxide",
+    "description": "Texture Packs with more tools uwu mrrp :333",
+    "early-load": true,
+    "dependencies": {
+        "geode.node-ids": ">=v1.15.0",
+        "alphalaneous.alphas_geode_utils": ">=v1.3.0-beta.2",
+        "prevter.imageplus": {
+            "required": true,
+            "version": ">=v1.2.2"
+        },
+        "geode.texture-loader": {
+            "required": true,
+            "version": ">=v1.11.0"
+        },
+        "raydeeux.pages_api": {
+            "required": false,
+            "version": ">=v1.4.15"
+        }
+    },
+    "resources": {
+        "files": [
+            "resources/*"
+        ],
+        "sprites": [
+            "sprites/*"
+        ]
+    },
+    "links": {
+        "homepage": "https://roxi.gay",
+        "source": "https://github.com/Uproxide/HappyTextures",
+        "community": "https://discord.gg/pUGPY9hQ22"
+    },
+    "tags": ["universal", "interface", "enhancement", "bugfix", "offline", "utility", "customization"],
+    "settings": {
+        "ccscale9sprite-fix": {
+            "name": "CCScale9Sprite Fix",
+            "description": "Fix sprite overlapping when you have transparent CCScale9Sprites (Such as on the level search page).",
+            "type": "bool",
+            "default": true
+        },
+        "pusab-fix": {
+            "name": "Pusab Fix",
+            "description": "Makes changing pusab in texture packs not affect the font within levels.",
+            "type": "bool",
+            "default": true
+        },
+        "comment-border-fix": {
+            "name": "Comment Border Fix",
+            "description": "Makes comment borders look cleaner, especially with texture packs.",
+            "type": "bool",
+            "default": true
+        },
+        "ui-modifications": {
+            "name": "Allow UI Modifications",
+            "description": "Allow Texture Packs to edit the game's interface.",
+            "type": "bool",
+            "default": true
+        },
+        "hot-reload": {
+            "name": "Hot Reload",
+            "description": "Allow hot reloading of UI elements, use if you are a texture pack creator.",
+            "type": "bool",
+            "default": false
+        }
+    }
+}
+ 

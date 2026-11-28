@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           for slug in $(python3 -c 'import json,sys; print(" ".join(m["slug"] for m in json.loads(sys.argv[1])))' '${{ steps.select.outputs.mods }}'); do
-            python3 tools/audit_mod.py "$slug"
+            python3 tools/audit_mod.py "$slug" --strict
           done
 
   build:
@@ -179,8 +179,8 @@ jobs:
           ASSETS=("${GEODE_FILES[@]}" "${PDB_FILES[@]}")
 
           if [ -f "$MOD_PATH/changelog.md" ]; then
-            awk -v ver="$VERSION" '
-              /^# / { if (cap) exit; if (index($0, ver)) { cap=1; next } }
+            awk -v ver="${VERSION#v}" '
+              /^# / || /^## / { if (cap) exit; if (index($0, ver)) { cap=1; next } }
               cap { print }
             ' "$MOD_PATH/changelog.md" > /tmp/release_notes.md
           else
