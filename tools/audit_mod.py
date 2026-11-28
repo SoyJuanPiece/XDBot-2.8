@@ -137,6 +137,10 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
             has_win_guard = "GEODE_IS_WINDOWS" in text or "_WIN32" in text
             if ("<windows.h>" in text or "<Windows.h>" in text) and not has_win_guard:
                 warnings.append(f"{rel}: includes <windows.h> without GEODE_IS_WINDOWS guard")
+            if "platform/win32/" in text and not has_win_guard:
+                errors.append(f"{rel}: includes platform/win32/ header without GEODE_IS_WINDOWS guard")
+            if "m_closeBtn->m_bSelected" in text:
+                errors.append(f"{rel}: accesses m_closeBtn->m_bSelected (use m_closeBtn->isSelected() in Geode v6)")
 
             for idx, line in enumerate(lines, 1):
                 if "Task<" in line and "//" not in line.split("Task<", 1)[0]:

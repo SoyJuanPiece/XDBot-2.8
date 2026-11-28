@@ -1,7 +1,7 @@
 #include "rendertexture.hpp"
 
 #include <Geode/binding/PlayLayer.hpp>
-#include <Geode/cocos/platform/win32/CCGL.h>
+#include <Geode/cocos/platform/CCGL.h>
 #include <modules/utils/SingletonCache.hpp>
 
 namespace eclipse::recorder {

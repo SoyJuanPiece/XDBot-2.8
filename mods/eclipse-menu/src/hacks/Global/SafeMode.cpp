@@ -402,3 +402,8 @@ namespace eclipse::hacks::Global {
     DEFINE_WARN_HOOK(CheatsEnabledWarnELLHook, EditLevelLayer);
     DEFINE_WARN_HOOK(CheatsEnabledWarnLILHook, LevelInfoLayer);
 }
+
+#undef NormalColor
+#undef CheatingColor
+#undef TrippedColor
+#undef DEFINE_WARN_HOOK

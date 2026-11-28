@@ -184,3 +184,5 @@ $execute {
 }
 
 }
+
+#undef ECLIPSE_DONT_DEFINE_IMPLS

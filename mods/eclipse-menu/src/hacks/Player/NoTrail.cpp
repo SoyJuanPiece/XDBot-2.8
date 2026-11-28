@@ -128,3 +128,7 @@ namespace eclipse::hacks::Player {
 
     REGISTER_HACK(NoWaveTrailBehind)
 }
+
+#ifdef GEODE_IS_ARM
+#undef GEODE_IS_ARM
+#endif
