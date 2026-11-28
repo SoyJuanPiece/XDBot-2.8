@@ -88,9 +88,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.job.slug }}-geode-build-${{ matrix.job.target_id }}
+          if-no-files-found: error
           path: |
-            ${{ steps.build.outputs.output }}/*.geode
-            ${{ steps.build.outputs.output }}/*.pdb
+            ${{ steps.build.outputs.build-output }}/*.geode
+            ${{ steps.build.outputs.build-output }}/*.pdb
 
   package:
     name: Package ${{ matrix.mod.name }}
