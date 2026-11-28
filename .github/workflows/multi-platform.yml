@@ -249,3 +249,100 @@ jobs:
               --title "${NAME} ${VERSION} (GD ${GD_VER} / Geode v${GEODE_VER})" \
               --notes-file /tmp/release_notes.md
           fi
+
+  bundle:
+    name: Bundle All Mods (.zip)
+    needs: ['discover', 'package']
+    if: needs.discover.outputs.has_mods == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download combined mod packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Build Output - *
+          path: built-mods
+
+      - name: Collect all .geode packages and build zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p bundle zip_out
+          find ./built-mods -type f -name '*.geode' -exec cp -f {} bundle/ \;
+
+          python3 - << 'PY'
+          import json
+          import pathlib
+          import subprocess
+          import zipfile
+
+          bundle = pathlib.Path("bundle")
+          out_zip = pathlib.Path("zip_out/all-mods-gd2.2091-geode-v6.zip")
+
+          mods_data = json.loads(subprocess.check_output(["python3", "tools/discover_mods.py"], text=True))
+          for mod in mods_data["mods"]:
+              expected = bundle / f"{mod['id']}.geode"
+              if not expected.is_file():
+                  tag = f"{mod['slug']}-{mod['version']}"
+                  print(f"Fetching missing {expected.name} from release {tag}...")
+                  subprocess.run(
+                      ["gh", "release", "download", tag, "--pattern", "*.geode", "--dir", str(bundle), "--clobber"],
+                      check=False,
+                  )
+
+          geode_files = sorted(bundle.glob("*.geode"))
+          if not geode_files:
+              raise SystemExit("No .geode files found to bundle.")
+
+          with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for gf in geode_files:
+                  zf.write(gf, arcname=gf.name)
+
+          with zipfile.ZipFile(out_zip, "r") as zf:
+              for info in zf.infolist():
+                  print(f"  {info.filename}: {info.file_size} -> {info.compress_size} bytes")
+          PY
+
+          ls -lh bundle/*.geode zip_out/all-mods-gd2.2091-geode-v6.zip
+
+      - name: Upload all-mods zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-mods-gd2.2091-geode-v6
+          if-no-files-found: error
+          path: bundle/*.geode
+
+      - name: Publish All-Mods Bundle Release
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="all-mods-bundle"
+          ZIP_FILE="zip_out/all-mods-gd2.2091-geode-v6.zip"
+
+          python3 - << 'PY' > /tmp/bundle_notes.md
+          import json
+          import subprocess
+
+          mods_data = json.loads(subprocess.check_output(["python3", "tools/discover_mods.py"], text=True))
+          print("Bundle `.zip` con todos los mods portados a **Geometry Dash 2.2091 / Geode v6.0.0** (Windows, Android32 y Android64 combinados en cada `.geode`):\n")
+          for m in mods_data["mods"]:
+              print(f"- **{m['name']}** (`{m['id']}`) — `{m['version']}`")
+          print("\n> Nota: **Happy Textures x3c** requiere tener instalado [ImagePlus `v1.2.2`](https://github.com/Prevter/ImagePlus/releases/tag/v1.2.2).")
+          PY
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP_FILE" --clobber
+            gh release edit "$TAG" --notes-file /tmp/bundle_notes.md
+          else
+            gh release create "$TAG" "$ZIP_FILE" \
+              --target "$GITHUB_SHA" \
+              --title "All Mods Bundle (GD 2.2091 / Geode v6.0.0)" \
+              --notes-file /tmp/bundle_notes.md
+          fi
