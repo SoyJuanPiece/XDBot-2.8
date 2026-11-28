@@ -1,0 +1,68 @@
+#pragma once
+
+#include <Geode/Geode.hpp>
+#include <geode.texture-loader/TextureLoader.hpp>
+
+class Config {
+    protected:
+    static Config* instance;
+    public:
+    std::unordered_map<std::string, std::vector<matjson::Value>> m_packSettings;
+
+    std::optional<matjson::Value> loadIntoJson(geode::texture_loader::Pack pack) {
+        auto json = pack.resourcesPath / "pack.json";
+        if (!json.exists()) return std::nullopt;
+
+        std::ifstream inputFile(json.string());
+
+        auto res = matjson::parse(inputFile);
+        if (!res.ok()) return std::nullopt;
+        matjson::Value jsonRes = res.unwrap();
+
+        return jsonRes;
+    }
+
+    void loadPackJsons() {
+
+        geode::Mod* textureLoader = geode::Loader::get()->getLoadedMod("geode.texture-loader");
+        if (textureLoader) {
+            for (const geode::texture_loader::Pack& pack : geode::texture_loader::getAppliedPacks()) {
+                std::optional<matjson::Value> json = loadIntoJson(pack);
+                if (json.has_value()) {
+                    matjson::Value jsonRes = json.value();
+                    loadConfig(pack, jsonRes["happy-textures"]);
+                }
+            }
+            for (const geode::texture_loader::Pack& pack : geode::texture_loader::getAvailablePacks()) {
+                std::optional<matjson::Value> json = loadIntoJson(pack);
+                if (json.has_value()) {
+                    matjson::Value jsonRes = json.value();
+                    loadSettings(pack, jsonRes["happy-textures"]);
+                }
+            }
+        }
+    }
+
+    bool hasSettings(std::string modID) {
+        return m_packSettings.contains(modID);
+    }
+
+    void loadSettings(geode::texture_loader::Pack pack, matjson::Value config) {
+        if (config.contains("settings") && config["settings"].isArray()) {
+            m_packSettings[pack.id] = config["settings"].asArray().unwrap();
+        }
+    }
+
+    void loadConfig(geode::texture_loader::Pack pack, matjson::Value config) {
+        loadSettings(pack, config);
+    }
+
+    static Config* get() {
+        static Config* instance = nullptr;
+
+        if (!instance) {
+            instance = new Config();
+        };
+        return instance;
+    }
+};

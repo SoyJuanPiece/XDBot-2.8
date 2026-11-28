@@ -34,13 +34,19 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
         errors.append(f"Invalid mod.json: {exc}")
         return errors, warnings
 
-    for req in ("id", "name", "version", "geode", "gd", "developer"):
+    for req in ("id", "name", "version", "geode", "gd"):
         if req not in data:
             errors.append(f"mod.json missing required field '{req}'")
+    if "developer" not in data and not (
+        isinstance(data.get("developers"), list) and len(data["developers"]) > 0
+    ):
+        errors.append("mod.json missing required field 'developer' or non-empty 'developers'")
 
     geode_ver = str(data.get("geode", "")).lstrip("v")
     if not geode_ver.startswith("6."):
         warnings.append(f"mod.json geode version is '{data.get('geode')}' (expected 6.x for GD 2.2091)")
+    if "-alpha." in geode_ver:
+        errors.append(f"mod.json geode version '{data.get('geode')}' uses '-alpha.' which Geode v6 runtime rejects (use '6.0.0' or '-beta.N')")
 
     gd = data.get("gd")
     if isinstance(gd, str):
@@ -50,6 +56,9 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
         for plat, ver in gd.items():
             if ver != "2.2091":
                 warnings.append(f"mod.json gd.{plat} is '{ver}' (expected '2.2091')")
+
+    cmake_text = cmake_path.read_text(encoding="utf-8", errors="replace")
+    has_translations_cmake = (mod_dir / "cmake" / "Translations.cmake").is_file() and "Translations.cmake" in cmake_text
 
     # Check resources
     resources = data.get("resources", {})
@@ -62,6 +71,8 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
                         continue
                     # Glob wildcards or concrete path
                     if "*" in item:
+                        if item == "resources/translations/*.json" and has_translations_cmake:
+                            continue
                         if not list(mod_dir.glob(item)):
                             errors.append(f"Resource glob '{item}' ({group}) matched no files")
                     elif not (mod_dir / item).exists():
@@ -77,8 +88,9 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
                         elif not (mod_dir / pat).exists():
                             errors.append(f"Missing spritesheet file '{pat}' for '{sheet_name}'")
 
-    # Check CMakeLists.txt sources
-    cmake_text = cmake_path.read_text(encoding="utf-8", errors="replace")
+    # Check CMakeLists.txt sources & path hygiene
+    if "CMAKE_SOURCE_DIR" in cmake_text:
+        errors.append("CMakeLists.txt uses CMAKE_SOURCE_DIR instead of CMAKE_CURRENT_SOURCE_DIR / CMAKE_CURRENT_LIST_DIR")
     if "setup_geode_mod" not in cmake_text:
         errors.append("CMakeLists.txt does not call setup_geode_mod(...)")
 
@@ -115,12 +127,22 @@ def audit_one_mod(mod_dir: Path, strict: bool = False) -> tuple[list[str], list[
                 warnings.append(f"{rel}: includes old custom-keybinds headers")
             if re.search(r"\bEventListener\s*<", text):
                 warnings.append(f"{rel}: uses legacy EventListener<> (check Geode v6 Event::listen)")
+            if "getInputNode(" in text or "->defocus(" in text or (
+                re.search(r"\bTextInputDelegate\b", text) and "TextInput::create" in text
+            ):
+                errors.append(f"{rel}: uses removed Geode v5 TextInput API (getInputNode/TextInputDelegate/defocus)")
             if re.search(r"\b(?:std::)?(?:stoi|stol|stoll|stof|stod)\s*\(", text):
                 warnings.append(f"{rel}: uses std::stoi/stof/stod (prefer geode::utils::numFromString for Android -fno-exceptions safety)")
 
             has_win_guard = "GEODE_IS_WINDOWS" in text or "_WIN32" in text
             if ("<windows.h>" in text or "<Windows.h>" in text) and not has_win_guard:
                 warnings.append(f"{rel}: includes <windows.h> without GEODE_IS_WINDOWS guard")
+            if "platform/win32/" in text and not has_win_guard:
+                errors.append(f"{rel}: includes platform/win32/ header without GEODE_IS_WINDOWS guard")
+            if "m_closeBtn->m_bSelected" in text:
+                errors.append(f"{rel}: accesses m_closeBtn->m_bSelected (use m_closeBtn->isSelected() in Geode v6)")
+            if re.search(r"\.value_or\s*\(\s*\{\s*\}\s*\)", text):
+                errors.append(f"{rel}: uses .value_or({{}}) (specify explicit default type for C++23 std::optional)")
 
             for idx, line in enumerate(lines, 1):
                 if "Task<" in line and "//" not in line.split("Task<", 1)[0]:

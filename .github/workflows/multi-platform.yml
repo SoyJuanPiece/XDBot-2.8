@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           for slug in $(python3 -c 'import json,sys; print(" ".join(m["slug"] for m in json.loads(sys.argv[1])))' '${{ steps.select.outputs.mods }}'); do
-            python3 tools/audit_mod.py "$slug"
+            python3 tools/audit_mod.py "$slug" --strict
           done
 
   build:
@@ -83,6 +83,55 @@ jobs:
           combine: false
           android-min-sdk: 23
           target: ${{ matrix.job.target }}
+
+      - name: Diagnose build failure
+        if: failure()
+        shell: bash
+        run: |
+          cd "${{ matrix.job.path }}"
+          {
+            echo "=== build dir ==="
+            ls -la build 2>&1 || true
+            if [ -f build/build.ninja ]; then
+              echo "=== cmake --build output ==="
+              cmake --build build --config "${{ matrix.job.build_type }}" --parallel -- -k 0 2>&1 || true
+            else
+              echo "=== cmake configure failed; re-running configure ==="
+              NDK_PATH="/usr/local/lib/android/sdk/ndk/29.0.14206865"
+              EXTRA=""
+              case "${{ matrix.job.target_id }}" in
+                android32) EXTRA="-DCMAKE_TOOLCHAIN_FILE=$NDK_PATH/build/cmake/android.toolchain.cmake -DANDROID_STL=c++_shared -DANDROID_ABI=armeabi-v7a -DANDROID_PLATFORM=android-23" ;;
+                android64) EXTRA="-DCMAKE_TOOLCHAIN_FILE=$NDK_PATH/build/cmake/android.toolchain.cmake -DANDROID_STL=c++_shared -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23" ;;
+              esac
+              cmake -B build -DCMAKE_BUILD_TYPE="${{ matrix.job.build_type }}" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DGEODE_CODEGEN_CMAKE_ARGS="-DCMAKE_C_COMPILER=clang;-DCMAKE_CXX_COMPILER=clang++;-G Ninja" -G Ninja $EXTRA -DGEODE_DONT_INSTALL_MODS=ON -DGEODE_TARGET_PLATFORM="${{ matrix.job.target }}" 2>&1 || true
+            fi
+          } > diag.log
+          {
+            echo "=== ERRORS ==="
+            grep -B 1 -A 5 -E "(: error:|fatal error:|lld-link: error|LINK : fatal error|FAILED:)" diag.log | head -n 100 || true
+            echo "=== TAIL ==="
+            tail -n 60 diag.log || true
+          } > diag_tail.log
+          awk '
+          {
+            gsub(/\r/, "")
+            gsub(/%/, "%25")
+            buf = (buf == "" ? $0 : buf "%0A" $0)
+            count++
+            if (count >= 25 || length(buf) >= 2500) {
+              chunk++
+              if (chunk <= 9) printf "::error title=Diagnose (%d)::%s\n", chunk, buf
+              buf = ""
+              count = 0
+            }
+          }
+          END {
+            if (buf != "" && chunk < 9) {
+              chunk++
+              printf "::error title=Diagnose (%d)::%s\n", chunk, buf
+            }
+          }' diag_tail.log || true
+          rm -f diag.log diag_tail.log
 
       - name: Upload platform build artifact
         uses: actions/upload-artifact@v4
@@ -179,8 +228,8 @@ jobs:
           ASSETS=("${GEODE_FILES[@]}" "${PDB_FILES[@]}")
 
           if [ -f "$MOD_PATH/changelog.md" ]; then
-            awk -v ver="$VERSION" '
-              /^# / { if (cap) exit; if (index($0, ver)) { cap=1; next } }
+            awk -v ver="${VERSION#v}" '
+              /^# / || /^## / { if (cap) exit; if (index($0, ver)) { cap=1; next } }
               cap { print }
             ' "$MOD_PATH/changelog.md" > /tmp/release_notes.md
           else
